@@ -1,23 +1,23 @@
 cd /d "d:\inventory_management_web_application"
 
-# check repo state and remote
-git status
-git remote -v
-
-# if no remote exists, add it (replace <YOUR_REMOTE_URL>)
-# example: https://github.com/USERNAME/REPO.git
-git remote add origin <YOUR_REMOTE_URL>
+# ensure repo initialized
+git init
 
 # stage and commit all changes
 git add -A
-git commit -m "Describe changes: seed_data, forms, app startup fixes"
+git commit -m "Prepare project for GitHub: apply fixes and seed data"
 
-# create a branch (optional)
-git checkout -b feature/fix-seed-and-forms
+# set main branch and add remote (replace if you prefer a different branch)
+git branch -M main
+git remote remove origin 2>nul || true
+git remote add origin https://github.com/Lakshmitha14/inventory_management.git
 
-# push branch and set upstream
-git push -u origin feature/fix-seed-and-forms
+# push and set upstream
+git push -u origin main
 
+# optional: push a feature branch instead
+# git checkout -b feature/fix-forms
+# git push -u origin feature/fix-forms
 # or push to main (if you intend to update main)
 # git push origin main
 

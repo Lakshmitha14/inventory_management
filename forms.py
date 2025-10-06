@@ -4,7 +4,6 @@ Provides the small API used by app.py:
  - Field classes with .data and (for SelectField) .choices
  - Form classes with validate_on_submit() and validate()
  - Support obj=... to prefill values and request.form reading
-This keeps the app runnable without installing additional packages.
 """
 from datetime import datetime
 from flask import request
@@ -34,12 +33,8 @@ class DateTimeField(BaseField):
         self.format = format
 
 # --- Simple validators (used internally by Form.validate) ------------------
-class _Required:
-    pass
-
-class _Optional:
-    pass
-
+class _Required: pass
+class _Optional: pass
 class _NumberRange:
     def __init__(self, min=None, max=None):
         self.min = min
@@ -58,7 +53,6 @@ class SimpleForm:
         self._prefill_from_request()
 
     def _init_fields(self):
-        # subclasses may override to perform any extra initialization
         return
 
     def _prefill_from_obj(self, obj):
@@ -66,13 +60,10 @@ class SimpleForm:
             return
 
     def _prefill_from_request(self):
-        # For each attribute that's a BaseField, if there's a value in request.form use it.
         try:
             form_data = request.form
         except RuntimeError:
-            # no request context (e.g., CLI); skip
             return
-
         for name, val in list(self.__dict__.items()):
             if isinstance(val, BaseField):
                 raw = form_data.get(name)
@@ -108,31 +99,24 @@ class SimpleForm:
             has_required = any(isinstance(v, _Required) for v in (val.validators or []))
             range_validator = next((v for v in (val.validators or []) if isinstance(v, _NumberRange)), None)
             data = val.data
-
-            if has_required:
-                if data is None or (isinstance(data, str) and data.strip() == ''):
-                    val.errors.append('This field is required.')
-
-            if isinstance(val, IntegerField):
-                if data is not None:
-                    try:
-                        ival = int(data)
-                        val.data = ival
-                        if range_validator:
-                            if range_validator.min is not None and ival < range_validator.min:
-                                val.errors.append(f'Number must be >= {range_validator.min}')
-                            if range_validator.max is not None and ival > range_validator.max:
-                                val.errors.append(f'Number must be <= {range_validator.max}')
-                    except Exception:
-                        val.errors.append('Invalid integer value.')
-
-            if isinstance(val, DateTimeField):
-                if data is not None and not isinstance(data, datetime):
-                    try:
-                        val.data = datetime.strptime(str(data), val.format)
-                    except Exception:
-                        val.errors.append(f'Invalid datetime, expected format {val.format}')
-
+            if has_required and (data is None or (isinstance(data, str) and data.strip() == '')):
+                val.errors.append('This field is required.')
+            if isinstance(val, IntegerField) and data is not None:
+                try:
+                    ival = int(data)
+                    val.data = ival
+                    if range_validator:
+                        if range_validator.min is not None and ival < range_validator.min:
+                            val.errors.append(f'Number must be >= {range_validator.min}')
+                        if range_validator.max is not None and ival > range_validator.max:
+                            val.errors.append(f'Number must be <= {range_validator.max}')
+                except Exception:
+                    val.errors.append('Invalid integer value.')
+            if isinstance(val, DateTimeField) and data is not None and not isinstance(data, datetime):
+                try:
+                    val.data = datetime.strptime(str(data), val.format)
+                except Exception:
+                    val.errors.append(f'Invalid datetime, expected format {val.format}')
             if val.errors:
                 valid = False
         return valid
@@ -143,25 +127,41 @@ class ProductForm(SimpleForm):
         self.product_id = StringField('Product ID', validators=[DataRequired()])
         self.name = StringField('Name', validators=[DataRequired()])
 
-# Location form
-class LocationForm(FlaskForm):
-    location_id = StringField('Location ID', [DataRequired()])
-    name = StringField('Name', [DataRequired()])
+    def __init__(self, obj=None):
+        super().__init__(obj=obj)
+        if obj is not None:
+            self.product_id.data = getattr(obj, 'product_id', self.product_id.data)
+            self.name.data = getattr(obj, 'name', self.name.data)
 
-# Movement form
-class MovementForm(FlaskForm):
-    movement_id = StringField('Movement ID', [DataRequired()])
-    # optional timestamp, format YYYY-mm-dd HH:MM:SS
-    timestamp = DateTimeField('Timestamp (YYYY-mm-dd HH:MM:SS)', format='%Y-%m-%d %H:%M:%S', validators=[Optional()])
-    product_id = SelectField('Product', choices=[], validators=[DataRequired()])
-    from_location = SelectField('From', choices=[], validators=[Optional()])
-    to_location = SelectField('To', choices=[], validators=[Optional()])
-    qty = IntegerField('Quantity', [DataRequired(), NumberRange(min=1)])
-    # Accept optional timestamp (string parsed by app or left as None)
-    timestamp = DateTimeField('Timestamp', format='%Y-%m-%d %H:%M:%S', validators=[Optional()])
-    product_id = SelectField('Product', choices=[], validators=[DataRequired()])
-    from_location = SelectField('From', choices=[], validators=[Optional()])
-    to_location = SelectField('To', choices=[], validators=[Optional()])
+class LocationForm(SimpleForm):
+    def _init_fields(self):
+        self.location_id = StringField('Location ID', validators=[DataRequired()])
+        self.name = StringField('Name', validators=[DataRequired()])
+
+    def __init__(self, obj=None):
+        super().__init__(obj=obj)
+        if obj is not None:
+            self.location_id.data = getattr(obj, 'location_id', self.location_id.data)
+            self.name.data = getattr(obj, 'name', self.name.data)
+
+class MovementForm(SimpleForm):
+    def _init_fields(self):
+        self.movement_id = StringField('Movement ID', validators=[DataRequired()])
+        self.timestamp = DateTimeField('Timestamp (YYYY-mm-dd HH:MM:SS)', format='%Y-%m-%d %H:%M:%S', validators=[Optional()])
+        self.product_id = SelectField('Product', choices=[], validators=[DataRequired()])
+        self.from_location = SelectField('From', choices=[], validators=[Optional()])
+        self.to_location = SelectField('To', choices=[], validators=[Optional()])
+        self.qty = IntegerField('Quantity', validators=[DataRequired(), NumberRange(min=1)])
+
+    def __init__(self, obj=None):
+        super().__init__(obj=obj)
+        if obj is not None:
+            self.movement_id.data = getattr(obj, 'movement_id', self.movement_id.data)
+            self.timestamp.data = getattr(obj, 'timestamp', self.timestamp.data)
+            self.product_id.data = getattr(obj, 'product_id', self.product_id.data)
+            self.from_location.data = getattr(obj, 'from_location', '') or ''
+            self.to_location.data = getattr(obj, 'to_location', '') or ''
+            self.qty.data = getattr(obj, 'qty', self.qty.data)
     qty = IntegerField('Quantity', [DataRequired(), NumberRange(min=1)])
     timestamp = DateTimeField('Timestamp (YYYY-mm-dd HH:MM:SS)', format='%Y-%m-%d %H:%M:%S', validators=[Optional()])
     from_location = SelectField('From Location', validators=[Optional()], choices=[])
