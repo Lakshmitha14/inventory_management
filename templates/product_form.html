@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>{{ 'Edit Product' if edit else 'Add Product' }}</h2>
+<form method="post">
+  {{ form.hidden_tag() }}
+  <div class="mb-3">
+    {{ form.product_id.label }} {{ form.product_id(class="form-control", readonly=edit) }}
+  </div>
+  <div class="mb-3">
+    {{ form.name.label }} {{ form.name(class="form-control") }}
+  </div>
+  <button class="btn btn-success">{{ 'Update' if edit else 'Create' }}</button>
+  <a href="{{ url_for('products') }}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+DB file: D:\inventory_management_web_application\inventory.db
+Products (4):
+  P-A | Product A
+  P-B | Product B
+  P-C | Product C
+  P-D | Product D
+Locations (3):
+  L-X | Warehouse X
+  L-Y | Warehouse Y
+  L-Z | Warehouse Z
+Last 5 Movements:
+  M-020 | 2025-10-06 11:06:49.785989 | P-C | from=None to=L-Z qty=3
+  M-019 | 2025-10-06 11:05:49.785989 | P-A | from=L-X to=None qty=17
+  M-018 | 2025-10-06 11:04:49.785989 | P-C | from=L-Y to=L-X qty=15
+  M-017 | 2025-10-06 11:03:49.785989 | P-D | from=L-Y to=L-X qty=14
+  M-016 | 2025-10-06 11:02:49.785989 | P-C | from=L-Z to=L-Y qty=20
